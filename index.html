@@ -117,7 +117,8 @@ function play(w,example,seq){$('notice').textContent='';if(seq!==speakingSeq)ret
  return new Promise(resolve=>{let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.voice=voice;u.rate=Number($('speed').value);u.onend=resolve;u.onerror=()=>{if(seq===speakingSeq)localPlayback(w,example,seq).then(resolve);else resolve()};speechSynthesis.speak(u);});
 }
 $('prev').onclick=()=>currentDay()&&chooseScene(scene-1);$('next').onclick=()=>currentDay()&&chooseScene(scene+1);
-$('speak').onclick=()=>{if(!currentDay())return;stopAudio();play(currentWord(),false,speakingSeq)};$('speakExample').onclick=()=>{if(!currentDay())return;stopAudio();play(currentWord(),true,speakingSeq)};
+async function repeatPlay(example){if(!currentDay())return;stopAudio();let seq=speakingSeq;const times=Number($('repeat').value)||1;for(let r=0;r<times;r++){if(seq!==speakingSeq)return;await play(currentWord(),example,seq);}}
+$('speak').onclick=()=>repeatPlay(false);$('speakExample').onclick=()=>repeatPlay(true);
 $('learned').onclick=()=>{if(!currentDay())return;let k=wordKey(currentWord());if(learned.has(k))learned.delete(k);else learned.add(k);save();renderScenes();renderHeader();renderWords();renderDetail();};
 $('listenAll').onclick=async()=>{if(!currentDay())return;stopAudio();let seq=speakingSeq;const times=Number($('repeat').value)||1;const n=currentScene().words.length;for(let r=0;r<times;r++){for(let i=0;i<n;i++){if(seq!==speakingSeq)return;word=i;renderWords();renderDetail();await play(currentWord(),false,seq);}}};
 $('voice').onchange=stopAudio;$('speed').onchange=stopAudio;
