@@ -22,7 +22,7 @@ button{transition:background .15s,border-color .15s,transform .08s,box-shadow .1
 .shell{animation:fadeIn .35s ease-out}@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .quiz{margin-top:18px;background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);padding:24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
 .quiz[hidden]{display:none}
-.wordactions{display:flex;gap:7px;flex-wrap:wrap}
+.wordactions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.repeat-label{font-size:12px;color:#427264;font-weight:700}
 .quiz h2{font-size:22px;color:var(--forest)}
 .quiz-progress{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
 .quiz-word{font-size:clamp(26px,3.5vw,40px);font-weight:780;color:var(--forest);letter-spacing:-.5px;overflow-wrap:anywhere}
@@ -54,7 +54,7 @@ button{transition:background .15s,border-color .15s,transform .08s,box-shadow .1
       <div class="audio-settings"><label for="voice">Âm thanh</label><select id="voice"><option value="auto">Giọng hệ thống / dự phòng</option><option value="offline">Giọng có sẵn (offline)</option></select><label for="speed">Tốc độ</label><select id="speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select></div><div id="notice" class="notice" aria-live="polite"></div></div>
     </div>
   </section>
-  <div class="wordsection"><h2>Từ vựng trong hình <small>· 5 từ</small></h2><div class="wordactions"><button id="quizBtn" class="secondary">✎ Luyện tập</button><button id="listenAll" class="secondary">▶ Nghe 5 từ</button></div></div>
+  <div class="wordsection"><h2>Từ vựng trong hình <small>· 5 từ</small></h2><div class="wordactions"><button id="quizBtn" class="secondary">✎ Luyện tập</button><label class="repeat-label" for="repeat">Lặp lại</label><select id="repeat" title="Số lần lặp lại cả nhóm từ"><option value="1" selected>1 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="15">15 lần</option><option value="20">20 lần</option></select><button id="listenAll" class="secondary">▶ Nghe 5 từ</button></div></div>
   <div id="wordgrid" class="wordgrid"></div>
   <section id="quiz" class="quiz" aria-live="polite" hidden></section>
   <p class="bottomnote">Tiến độ được lưu trên thiết bị và trình duyệt hiện tại. Mỗi ngày có chủ đề mới; cần kết nối mạng để tải bài học, sau đó có thể nghe bằng âm thanh được nhúng sẵn.</p>
@@ -119,7 +119,7 @@ function play(w,example,seq){$('notice').textContent='';if(seq!==speakingSeq)ret
 $('prev').onclick=()=>currentDay()&&chooseScene(scene-1);$('next').onclick=()=>currentDay()&&chooseScene(scene+1);
 $('speak').onclick=()=>{if(!currentDay())return;stopAudio();play(currentWord(),false,speakingSeq)};$('speakExample').onclick=()=>{if(!currentDay())return;stopAudio();play(currentWord(),true,speakingSeq)};
 $('learned').onclick=()=>{if(!currentDay())return;let k=wordKey(currentWord());if(learned.has(k))learned.delete(k);else learned.add(k);save();renderScenes();renderHeader();renderWords();renderDetail();};
-$('listenAll').onclick=async()=>{if(!currentDay())return;stopAudio();let seq=speakingSeq;for(let i=0;i<currentScene().words.length;i++){if(seq!==speakingSeq)break;word=i;renderWords();renderDetail();await play(currentWord(),false,seq);}};
+$('listenAll').onclick=async()=>{if(!currentDay())return;stopAudio();let seq=speakingSeq;const times=Number($('repeat').value)||1;const n=currentScene().words.length;for(let r=0;r<times;r++){for(let i=0;i<n;i++){if(seq!==speakingSeq)return;word=i;renderWords();renderDetail();await play(currentWord(),false,seq);}}};
 $('voice').onchange=stopAudio;$('speed').onchange=stopAudio;
 async function openDay(index, initialScene=0, initialWord=0){
   const id=++requestId;stopAudio();$('loading').hidden=false;$('loading').textContent='Đang tải ngày '+lessons[index].day+'…';
