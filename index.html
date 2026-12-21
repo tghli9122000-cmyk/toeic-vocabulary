@@ -154,26 +154,46 @@ function searchCatalog(){
 /* ---- Luyện tập trắc nghiệm: chọn nghĩa tiếng Việt cho từ tiếng Anh trong hình hiện tại ---- */
 let quizState=null;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-function buildQuiz(){
+function buildQuiz(mode='choice'){
  const pool=currentDay().scenes.flatMap(s=>s.words);
  const qs=currentScene().words.map(w=>{
   const wrong=[...new Set(pool.map(x=>x[3]).filter(m=>m!==w[3]))];
   return {word:w,opts:shuffle([w[3],...shuffle(wrong).slice(0,3)]),answer:w[3],picked:null};
  });
- return {qs,i:0,score:0};
+ return {qs,i:0,score:0,mode};
 }
+const normWord=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
 function answerQuiz(o){const q=quizState.qs[quizState.i];if(q.picked!==null)return;q.picked=o;if(o===q.answer)quizState.score++;renderQuiz();}
+function answerTyped(text){const q=quizState.qs[quizState.i];if(q.picked!==null)return;q.picked=text;if(normWord(text)===normWord(q.word[0]))quizState.score++;renderQuiz();}
+function switchQuizMode(){quizState=buildQuiz(quizState.mode==='type'?'choice':'type');renderQuiz();}
 function renderQuiz(){
  const box=$('quiz');box.replaceChildren();box.hidden=!quizState;
  $('quizBtn').textContent=quizState?'✕ Đóng luyện tập':'✎ Luyện tập';
  if(!quizState)return;
  const {qs,i}=quizState;
  if(i>=qs.length){
-  const again=node('button','primary','Làm lại');again.onclick=()=>{quizState=buildQuiz();renderQuiz();};
+  const again=node('button','primary','Làm lại');again.onclick=()=>{quizState=buildQuiz(quizState.mode);renderQuiz();};
   box.append(node('h2','','Kết quả: '+quizState.score+' / '+qs.length+' câu đúng'),again);
   return;
  }
  const q=qs[i];
+ const modeBtn=node('button','secondary',quizState.mode==='type'?'Chuyển sang trắc nghiệm':'Chuyển sang gõ từ');modeBtn.onclick=switchQuizMode;box.append(modeBtn);
+ if(quizState.mode==='type'){
+  box.append(node('div','quiz-progress','Câu '+(i+1)+' / '+qs.length),node('div','quiz-word',q.word[3]));
+  if(q.picked===null){
+   const inp=document.createElement('input');inp.type='text';inp.className='search';inp.placeholder='Gõ từ tiếng Anh…';inp.setAttribute('autocomplete','off');inp.setAttribute('aria-label','Gõ từ tiếng Anh');
+   const ok=node('button','primary','Kiểm tra');
+   const submit=()=>{if(inp.value.trim())answerTyped(inp.value);};
+   ok.onclick=submit;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+   box.append(inp,ok);setTimeout(()=>inp.focus(),0);
+  }else{
+   const right=normWord(q.picked)===normWord(q.word[0]);
+   box.append(node('div',right?'quiz-opt right':'quiz-opt wrong',right?'✓ Đúng':'✗ Chưa đúng. Bạn gõ: '+q.picked));
+   if(!right)box.append(node('div','quiz-word',q.word[0]));
+   const nx=node('button','primary',i===qs.length-1?'Xem kết quả':'Câu tiếp →');nx.onclick=()=>{quizState.i++;renderQuiz();};box.append(nx);
+  }
+  return;
+ }
  box.append(node('div','quiz-progress','Câu '+(i+1)+' / '+qs.length),node('div','quiz-word',q.word[0]));
  const grid=node('div','quiz-opts');
  q.opts.forEach(o=>{
