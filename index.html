@@ -22,6 +22,9 @@ button{transition:background .15s,border-color .15s,transform .08s,box-shadow .1
 .shell{animation:fadeIn .35s ease-out}@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .quiz{margin-top:18px;background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);padding:24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
 .quiz[hidden]{display:none}
+.passage{margin-top:14px;background:#fffdf6;border:1px solid #eadfc2;border-radius:13px;padding:16px 18px;font-size:16px;line-height:1.75;color:#2d2a22}
+.passage[hidden],#listenPassage[hidden]{display:none}
+.passage strong{color:var(--forest);background:#e4f2ea;border-radius:4px;padding:0 3px}
 .wordactions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.repeatbox{display:inline-flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 6px 0 12px;background:#fff;border:1px solid #cdd9d2;border-radius:9px;font-size:13px;font-weight:700;color:#427264}.repeatbox:hover{background:#edf5ef}.repeatbox label{cursor:pointer;white-space:nowrap}.repeatbox select{border:0;background:transparent;padding:4px 2px;font-size:13px;font-weight:700;color:#35584d;font-family:inherit;outline:none;cursor:pointer}.repeatbox:focus-within{outline:2px solid #427264;outline-offset:2px}
 .quiz h2{font-size:22px;color:var(--forest)}
 .quiz-progress{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
@@ -54,7 +57,7 @@ button{transition:background .15s,border-color .15s,transform .08s,box-shadow .1
       <div class="audio-settings"><label for="voice">Âm thanh</label><select id="voice"><option value="auto">Giọng hệ thống / dự phòng</option><option value="offline">Giọng có sẵn (offline)</option></select><label for="speed">Tốc độ</label><select id="speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select></div><div id="notice" class="notice" aria-live="polite"></div></div>
     </div>
   </section>
-  <div class="wordsection"><h2>Từ vựng trong hình <small id="sceneCount">· 6 từ</small></h2><div class="wordactions"><button id="quizBtn" class="secondary">✎ Luyện tập</button><div class="repeatbox"><label for="repeat">Lặp lại</label><select id="repeat" title="Số lần lặp lại cả nhóm từ"><option value="1" selected>1 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="15">15 lần</option><option value="20">20 lần</option><option value="60">60 lần</option></select></div><button id="listenAll" class="secondary">▶ Nghe 6 từ</button></div></div>
+  <div class="wordsection"><h2>Từ vựng trong hình <small id="sceneCount">· 6 từ</small></h2><div class="wordactions"><button id="quizBtn" class="secondary">✎ Luyện tập</button><div class="repeatbox"><label for="repeat">Lặp lại</label><select id="repeat" title="Số lần lặp lại cả nhóm từ"><option value="1" selected>1 lần</option><option value="5">5 lần</option><option value="10">10 lần</option><option value="15">15 lần</option><option value="20">20 lần</option><option value="60">60 lần</option></select></div><button id="listenAll" class="secondary">▶ Nghe 6 từ</button><button id="listenPassage" class="secondary" hidden>▶ Nghe đoạn văn</button></div><div id="passage" class="passage" hidden></div></div>
   <div id="wordgrid" class="wordgrid"></div>
   <section id="quiz" class="quiz" aria-live="polite" hidden></section>
   <p class="bottomnote">Tiến độ được lưu trên thiết bị và trình duyệt hiện tại. Mỗi ngày có chủ đề mới; cần kết nối mạng để tải bài học, sau đó có thể nghe bằng âm thanh được nhúng sẵn.</p>
@@ -102,7 +105,31 @@ function renderWords(){
  });
 }
 function renderDetail(){let w=currentWord();$('type').textContent=w[2];$('wordCount').textContent='Từ '+(scene*5+word+1)+' / '+currentDay().scenes.flatMap(s=>s.words).length;$('selectedword').textContent=w[0];$('ipa').textContent='/'+w[1]+'/';$('meaning').textContent=w[3];$('example').textContent=w[4];$('translation').textContent=w[5];$('learned').textContent=done(w)?'✓ Đã thuộc':'☆ Đã thuộc';$('learned').className='secondary'+(done(w)?' checked':'');$('learned').setAttribute('aria-pressed',done(w));}
-function render(){renderTopics();renderScenes();renderHeader();renderWords();renderDetail();renderQuiz();}
+function render(){renderTopics();renderScenes();renderHeader();renderWords();renderDetail();renderQuiz();renderPassage();}
+/* ---- Đoạn văn ngắn chứa 6 từ của cảnh: hiển thị in đậm từ mục tiêu, đọc bằng giọng hệ thống ---- */
+function renderPassage(){
+ const s=currentScene(),box=$('passage'),btn=$('listenPassage');
+ box.replaceChildren();
+ if(!s||!s.passage){box.hidden=true;btn.hidden=true;return;}
+ btn.hidden=false;box.hidden=false;
+ const words=s.words.map(w=>w[0]).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const re=new RegExp('\\b('+words.join('|')+')\\b','gi');
+ let last=0,m;
+ while((m=re.exec(s.passage))!==null){
+  if(m.index>last)box.append(document.createTextNode(s.passage.slice(last,m.index)));
+  box.append(node('strong','',m[0]));last=m.index+m[0].length;
+ }
+ if(last<s.passage.length)box.append(document.createTextNode(s.passage.slice(last)));
+}
+function speakPassage(){
+ if(!currentDay())return;stopAudio();const s=currentScene();if(!s||!s.passage)return;
+ if(!('speechSynthesis' in window)){$('notice').textContent='Trình duyệt không hỗ trợ đọc văn bản.';return;}
+ const seq=speakingSeq,times=Number($('repeat').value)||1;let r=0;
+ const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.localService&&/^en-US/i.test(v.lang))||voices.find(v=>v.localService&&/^en/i.test(v.lang));
+ const once=()=>{if(seq!==speakingSeq||r>=times)return;r++;const u=new SpeechSynthesisUtterance(s.passage);u.lang='en-US';u.voice=voice;u.rate=Number($('speed').value);u.onend=once;u.onerror=once;speechSynthesis.speak(u);};
+ once();
+}
+$('listenPassage').onclick=speakPassage;
 function chooseScene(i){if(i<0||i>=currentDay().scenes.length)return;stopAudio();quizState=null;scene=i;word=0;render();}
 function selectWord(i,speak){stopAudio();word=i;renderWords();renderDetail();if(speak)play(currentWord(),false,speakingSeq);}
 function localPlayback(w,example,seq){return new Promise(resolve=>{
